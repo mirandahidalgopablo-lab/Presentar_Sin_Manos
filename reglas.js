@@ -111,53 +111,77 @@ function preparado() {
   mostrar("Preparado · " + posicion(), "#334155");
 }
 
-let vozLista = false;
-
-function prepararVoz() {
-  if (vozLista || !("speechSynthesis" in window)) return;
-  vozLista = true;
-  const silencio = new SpeechSynthesisUtterance(" ");
-  silencio.volume = 0;
-  speechSynthesis.speak(silencio);
-}
-
-document.getElementById("empezar").addEventListener("click", prepararVoz);
-document.addEventListener("pointerdown", prepararVoz);
-
 function vozEspanola() {
   const voces = speechSynthesis.getVoices();
   return voces.find((v) => v.lang === "es-ES") || voces.find((v) => v.lang && v.lang.startsWith("es")) || null;
 }
+
+function frase(texto) {
+  const parte = new SpeechSynthesisUtterance(texto);
+  parte.lang = "es-ES";
+  const voz = vozEspanola();
+  if (voz) parte.voice = voz;
+  return parte;
+}
+
+function probarVoz() {
+  if (!("speechSynthesis" in window)) {
+    mostrar("Este navegador no puede leer en voz alta", "#C0392B");
+    return;
+  }
+  if (speechSynthesis.speaking) speechSynthesis.cancel();
+  const prueba = frase("Hola, así suena la lectura de las diapositivas");
+  prueba.onstart = () => mostrar("Sonando la prueba de voz", "#2E7D4F");
+  prueba.onerror = (e) => mostrar("Error de voz: " + e.error, "#C0392B");
+  speechSynthesis.speak(prueba);
+  const voz = vozEspanola();
+  mostrar("Voces: " + speechSynthesis.getVoices().length + (voz ? ", española: " + voz.name : ", ninguna en español"), "#334155");
+}
+
+const botonVoz = document.createElement("button");
+botonVoz.textContent = "Probar voz";
+botonVoz.style.marginLeft = "8px";
+botonVoz.addEventListener("click", probarVoz);
+document.getElementById("empezar").after(botonVoz);
+
+let vozLista = false;
+document.getElementById("empezar").addEventListener("click", () => {
+  if (vozLista || !("speechSynthesis" in window)) return;
+  vozLista = true;
+  speechSynthesis.speak(frase("Voz preparada"));
+});
 
 function hablar(texto) {
   if (!("speechSynthesis" in window)) {
     mostrar("Este navegador no puede leer en voz alta", "#C0392B");
     return;
   }
-  speechSynthesis.cancel();
-  const frases = texto.split(/(?<=[.!?:])\s+/).filter((f) => f.trim());
+  if (speechSynthesis.speaking) speechSynthesis.cancel();
+  let empezo = false;
   setTimeout(() => {
-    const voz = vozEspanola();
-    frases.forEach((frase) => {
-      const parte = new SpeechSynthesisUtterance(frase);
-      parte.lang = "es-ES";
-      if (voz) parte.voice = voz;
+    texto.split(/(?<=[.!?:])\s+/).filter((f) => f.trim()).forEach((trozo, i) => {
+      const parte = frase(trozo);
+      if (i === 0) parte.onstart = () => (empezo = true);
       parte.onerror = (e) => {
-        if (e.error !== "interrupted" && e.error !== "canceled") {
-          mostrar("No puedo leer en voz alta (" + e.error + "). Toca la pantalla y repite el gesto", "#C0392B");
-        }
+        if (e.error !== "interrupted" && e.error !== "canceled") mostrar("Error de voz: " + e.error, "#C0392B");
       };
       speechSynthesis.speak(parte);
     });
     speechSynthesis.resume();
   }, 150);
+  setTimeout(() => {
+    if (!empezo) mostrar("La voz no arranca. Pulsa «Probar voz»", "#C0392B");
+  }, 3000);
 }
 
 function leer() {
   const ventana = presentacion();
   const activa = ventana && ventana.document.querySelector(".slide.active");
-  if (!activa) return;
-  hablar(activa.innerText.replace(/\s+/g, " ").trim());
+  if (!activa) {
+    mostrar("No encuentro la diapositiva para leerla", "#C0392B");
+    return;
+  }
+  hablar(activa.innerText.replace(/\s+/g, " ").trim() || activa.dataset.titulo);
   mostrar("Leyendo: " + activa.dataset.titulo, "#9A4A00");
 }
 
