@@ -111,11 +111,53 @@ function preparado() {
   mostrar("Preparado · " + posicion(), "#334155");
 }
 
+let vozLista = false;
+
+function prepararVoz() {
+  if (vozLista || !("speechSynthesis" in window)) return;
+  vozLista = true;
+  const silencio = new SpeechSynthesisUtterance(" ");
+  silencio.volume = 0;
+  speechSynthesis.speak(silencio);
+}
+
+document.getElementById("empezar").addEventListener("click", prepararVoz);
+document.addEventListener("pointerdown", prepararVoz);
+
+function vozEspanola() {
+  const voces = speechSynthesis.getVoices();
+  return voces.find((v) => v.lang === "es-ES") || voces.find((v) => v.lang && v.lang.startsWith("es")) || null;
+}
+
+function hablar(texto) {
+  if (!("speechSynthesis" in window)) {
+    mostrar("Este navegador no puede leer en voz alta", "#C0392B");
+    return;
+  }
+  speechSynthesis.cancel();
+  const frases = texto.split(/(?<=[.!?:])\s+/).filter((f) => f.trim());
+  setTimeout(() => {
+    const voz = vozEspanola();
+    frases.forEach((frase) => {
+      const parte = new SpeechSynthesisUtterance(frase);
+      parte.lang = "es-ES";
+      if (voz) parte.voice = voz;
+      parte.onerror = (e) => {
+        if (e.error !== "interrupted" && e.error !== "canceled") {
+          mostrar("No puedo leer en voz alta (" + e.error + "). Toca la pantalla y repite el gesto", "#C0392B");
+        }
+      };
+      speechSynthesis.speak(parte);
+    });
+    speechSynthesis.resume();
+  }, 150);
+}
+
 function leer() {
   const ventana = presentacion();
   const activa = ventana && ventana.document.querySelector(".slide.active");
   if (!activa) return;
-  decir(activa.innerText.replace(/\s+/g, " ").trim());
+  hablar(activa.innerText.replace(/\s+/g, " ").trim());
   mostrar("Leyendo: " + activa.dataset.titulo, "#9A4A00");
 }
 
