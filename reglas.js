@@ -62,7 +62,6 @@ const estilo = document.createElement("style");
 estilo.textContent = `
   #escenario { width: 100%; aspect-ratio: 16 / 9; margin: 12px 0; background: #000; border-radius: 12px; overflow: hidden; }
   #escenario iframe { display: block; width: 100%; height: 100%; border: 0; }
-  #escenario.apagada iframe { visibility: hidden; }
   @media (min-width: 1000px) {
     body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; align-items: start; }
     body > * { grid-column: 2; }
@@ -86,7 +85,6 @@ function pulsar(tecla) {
     mostrar("No llego a la presentación. Abre la web con https o desde localhost", "#C0392B");
     return false;
   }
-  escenario.classList.remove("apagada");
   ventana.dispatchEvent(new ventana.KeyboardEvent("keydown", { key: tecla }));
   return true;
 }
@@ -109,9 +107,8 @@ function portada() {
   if (pulsar("Home")) mostrar("Portada · " + posicion(), "#7D3C98");
 }
 
-function pantallaNegra() {
-  const apagada = escenario.classList.toggle("apagada");
-  mostrar(apagada ? "Pantalla en negro" : "Pantalla encendida", apagada ? "#000000" : "#2E7D4F");
+function preparado() {
+  mostrar("Preparado · " + posicion(), "#334155");
 }
 
 function leer() {
@@ -126,6 +123,6 @@ const ACCIONES = {
   "índice": siguiente,
   paz: anterior,
   "pulgar arriba": leer,
-  "mano abierta": pantallaNegra,
-  "puño": portada,
+  "mano abierta": portada,
+  "puño": preparado,
 };
